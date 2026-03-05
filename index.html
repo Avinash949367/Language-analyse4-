@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Lens · clean interface</title>
+    <style>
+        /* --- minimal reset --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f1f4f9;
+            height: 100vh;
+            overflow: hidden;
+            color: #1e293b;
+        }
+
+        /* main container */
+        .app {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.02);
+        }
+
+        /* --- LEFT PANEL (resizable) --- */
+        .panel-left {
+            width: 340px;              /* initial width */
+            min-width: 280px;
+            max-width: 720px;
+            background: #fafcff;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e2e8f0;
+            position: relative;
+            resize: horizontal;
+            overflow: auto;
+            transition: background 0.2s;
+        }
+
+        /* resize handle */
+        .resize-handle {
+            position: absolute;
+            right: -4px;
+            top: 0;
+            width: 8px;
+            height: 100%;
+            cursor: ew-resize;
+            background: transparent;
+            z-index: 10;
+        }
+        .resize-handle:hover,
+        .resize-handle:active {
+            background: #94a3b8;
+            opacity: 0.3;
+        }
+
+        /* left header – minimal */
+        .panel-left header {
+            padding: 1.5rem 1.5rem 1rem 1.5rem;
+        }
+        .panel-left header h2 {
+            font-weight: 500;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+        }
+
+        /* upload block */
+        .upload-area {
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            flex-shrink: 0;
+        }
+        .upload-box {
+            border: 1.5px dashed #cbd5e1;
+            border-radius: 20px;
+            padding: 2.2rem 1rem;
+            background: #ffffff;
+            text-align: center;
+            transition: border 0.2s, background 0.2s;
+            cursor: pointer;
+        }
+        .upload-box:hover {
+            border-color: #3b82f6;
+            background: #f8fafc;
+        }
+        .upload-icon {
+            font-size: 2.8rem;
+            line-height: 1;
+            margin-bottom: 0.75rem;
+            color: #3b82f6;
+            opacity: 0.8;
+        }
+        .upload-box h3 {
+            font-weight: 450;
+            font-size: 1rem;
+            color: #1e293b;
+            margin-bottom: 0.25rem;
+        }
+        .upload-box p {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 1.2rem;
+        }
+        .browse-btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            color: #1e293b;
+            font-weight: 450;
+            cursor: pointer;
+            transition: background 0.2s, border 0.2s;
+        }
+        .browse-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        /* hidden file input */
+        #fileInput {
+            display: none;
+        }
+
+        /* preview area (hidden by default) */
+        .preview-box {
+            display: none;
+            margin-top: 1.25rem;
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 1.2rem;
+            border: 1px solid #e2e8f0;
+        }
+        .preview-box h4 {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #64748b;
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+        .preview-image {
+            width: 100%;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            background: #f1f5f9;
+            max-height: 140px;
+            object-fit: contain;
+            background-color: #ffffff;
+        }
+        .change-btn {
+            margin-top: 0.75rem;
+            width: 100%;
+            background: none;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #334155;
+            cursor: pointer;
+        }
+        .change-btn:hover {
+            background: #f1f5f9;
+        }
+
+        /* extracted text area (clean, minimal card) */
+        .extract-preview {
+            margin: 1rem 1.5rem 1.5rem 1.5rem;
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 1.25rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.01);
+        }
+        .extract-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .extract-header h4 {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #475569;
+            letter-spacing: 0.3px;
+        }
+        .lang-placeholder {
+            font-size: 0.7rem;
+            background: #f1f5f9;
+            color: #334155;
+            padding: 0.2rem 0.7rem;
+            border-radius: 40px;
+            border: 1px solid #e2e8f0;
+        }
+        .extract-content {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #1e293b;
+            background: #f8fafc;
+            padding: 0.9rem;
+            border-radius: 16px;
+            border: 1px solid #edf2f7;
+            min-height: 80px;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+        .empty-extract {
+            color: #94a3b8;
+            font-style: normal;
+            font-size: 0.85rem;
+        }
+        /* extracted text placeholder only — no dummy text inside HTML */
+        .placeholder-text {
+            color: #94a3b8;
+        }
+
+        /* --- RIGHT PANEL --- */
+        .panel-right {
+            flex: 1;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-width: 320px;
+        }
+
+        .panel-right header {
+            padding: 1.5rem 2rem 1rem 2rem;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .panel-right header h2 {
+            font-weight: 500;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+        }
+
+        /* results area */
+        .results-area {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            overflow-y: auto;
+            background: #ffffff;
+        }
+
+        /* empty state – no dummy text, just placeholder message */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            color: #94a3b8;
+            text-align: center;
+        }
+        .empty-icon {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        .empty-state h3 {
+            font-weight: 400;
+            font-size: 1rem;
+            margin-bottom: 0.3rem;
+            color: #64748b;
+        }
+        .empty-state p {
+            font-size: 0.85rem;
+        }
+
+        /* loading spinner (hidden by default) */
+        .loading-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+        }
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 1rem;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* analysis content – hidden by default, absolutely no dummy data */
+        .analysis-content {
+            display: none;
+        }
+
+        .lang-badge {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 0.3rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 450;
+            display: inline-block;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1.8rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .metric-card {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 1rem 1rem 1.2rem 1rem;
+            border: 1px solid #edf2f7;
+        }
+        .metric-label {
+            font-size: 0.7rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.3rem;
+        }
+        .metric-value {
+            font-size: 1.2rem;
+            font-weight: 450;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .text-section {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 1.2rem;
+            border: 1px solid #edf2f7;
+            margin-bottom: 2rem;
+        }
+        .text-section h4 {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+        .extracted-text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #1e293b;
+            background: #ffffff;
+            padding: 0.8rem;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+
+        .practice-section h3 {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 1rem;
+        }
+        .practice-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .practice-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 1rem 1.2rem;
+            transition: background 0.1s;
+        }
+        .practice-item:hover {
+            background: #fafcff;
+        }
+        .practice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+        .practice-header h4 {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .difficulty {
+            font-size: 0.65rem;
+            background: #f1f5f9;
+            padding: 0.2rem 0.7rem;
+            border-radius: 40px;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .practice-item p {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin: 0.5rem 0 0.75rem 0;
+        }
+        .exercise-list {
+            list-style: none;
+            font-size: 0.8rem;
+            color: #334155;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 0.8rem;
+        }
+        .exercise-list li {
+            position: relative;
+            padding-left: 1.1rem;
+        }
+        .exercise-list li::before {
+            content: "·";
+            font-size: 1.2rem;
+            position: absolute;
+            left: 0;
+            top: -4px;
+            color: #3b82f6;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 0.9rem;
+            border-radius: 18px;
+            font-size: 0.85rem;
+            display: none;
+            border: 1px solid #fecaca;
+            margin-top: 1.5rem;
+        }
+
+        /* no dummy info – all placeholder texts are generic */
+    </style>
+    <script>
+        async function checkStatus() {
+            const response = await fetch("http://127.0.0.1:5000/status");
+            const data = await response.json();
+            document.getElementById("status").innerText = data.model_connected ? "Model Connected" : "Waiting for Connection";
+        }
+
+        async function uploadImage(event) {
+            event.preventDefault();
+            console.log("uploadImage function triggered"); // Debugging log
+
+            const fileInput = document.getElementById("imageInput");
+            const formData = new FormData();
+            formData.append("image", fileInput.files[0]);
+
+            console.log("FormData prepared:", formData); // Debugging log
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/process", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                console.log("Server response:", data); // Debugging log
+
+                if (data.status === "success") {
+                    document.getElementById("result").innerText = `Extracted Text: ${data.text}\nLanguage: ${data.language}\nCharacters: ${data.characters}`;
+                } else {
+                    document.getElementById("result").innerText = `Error: ${data.message}`;
+                }
+            } catch (error) {
+                console.error("Error during fetch:", error); // Debugging log
+            }
+        }
+
+        setInterval(checkStatus, 3000); // Check status every 3 seconds
+    </script>
+</head>
+<body>
+<div class="app">
+    <!-- LEFT PANEL (resizable) -->
+    <div class="panel-left" id="leftPanel">
+        <header>
+            <h2>Upload</h2>
+        </header>
+
+        <div class="upload-area">
+            <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">⌗</div>
+                <h3>Choose image</h3>
+                <p>PNG, JPG up to 10MB</p>
+                <button class="browse-btn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Browse</button>
+            </div>
+
+            <!-- preview (hidden initially) -->
+            <div class="preview-box" id="previewContainer">
+                <h4>Preview</h4>
+                <img id="imagePreview" class="preview-image" src="#" alt="">
+                <button class="change-btn" onclick="resetUpload()">⟲ Change</button>
+            </div>
+        </div>
+
+        <!-- extracted text preview (clean, no default text) -->
+        <div class="extract-preview">
+            <div class="extract-header">
+                <h4>extracted text</h4>
+                <span class="lang-placeholder" id="leftLangBadge">language</span>
+            </div>
+            <div class="extract-content" id="leftExtractDisplay">
+                <span class="empty-extract" id="leftExtractEmpty">No text extracted</span>
+                <span id="leftExtractText" style="display: none;"></span>
+            </div>
+        </div>
+
+        <!-- resize handle -->
+        <div class="resize-handle" id="resizeHandle"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel-right">
+        <header>
+            <h2>Analysis</h2>
+        </header>
+
+        <div class="results-area">
+            <!-- empty state (visible by default) -->
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">◔</div>
+                <h3>No analysis yet</h3>
+                <p>upload an image to start</p>
+            </div>
+
+            <!-- loading state (hidden) -->
+            <div class="loading-state" id="loadingState">
+                <div class="spinner"></div>
+                <p style="color:#475569">analyzing...</p>
+            </div>
+
+            <!-- analysis content (hidden, no dummy values) -->
+            <div class="analysis-content" id="analysisContent">
+                <div class="lang-badge" id="detectedLangDisplay">—</div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card"><div class="metric-label">Script</div><div class="metric-value" id="scriptVal">—</div></div>
+                    <div class="metric-card"><div class="metric-label">Confidence</div><div class="metric-value" id="confVal">—</div></div>
+                    <div class="metric-card"><div class="metric-label">Complexity</div><div class="metric-value" id="complexVal">—</div></div>
+                    <div class="metric-card"><div class="metric-label">Words</div><div class="metric-value" id="wordCountVal">—</div></div>
+                </div>
+
+                <div class="text-section">
+                    <h4>Extracted text</h4>
+                    <div class="extracted-text" id="rightExtractedText">—</div>
+                </div>
+
+                <div class="practice-section">
+                    <h3>Practice recommendations</h3>
+                    <div class="practice-list" id="practiceList"></div>
+                </div>
+            </div>
+
+            <!-- error message -->
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </div>
+
+    <!-- hidden file input -->
+    <input type="file" id="fileInput" accept="image/*">
+</div>
+
+<script>
+    (function() {
+        // ----- resizable panel -----
+        const leftPanel = document.getElementById('leftPanel');
+        const handle = document.getElementById('resizeHandle');
+        let isResizing = false;
+
+        handle.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            document.body.style.cursor = 'ew-resize';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            const newWidth = e.clientX;
+            if (newWidth >= 280 && newWidth <= 720) {
+                leftPanel.style.width = newWidth + 'px';
+                leftPanel.style.minWidth = 'unset';
+                leftPanel.style.maxWidth = 'unset';
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isResizing = false;
+            document.body.style.cursor = 'default';
+        });
+
+        // ----- DOM elements -----
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const analysisContent = document.getElementById('analysisContent');
+        const errorDiv = document.getElementById('errorMessage');
+
+        // left extract elements
+        const leftExtractEmpty = document.getElementById('leftExtractEmpty');
+        const leftExtractTextSpan = document.getElementById('leftExtractText');
+        const leftLangBadge = document.getElementById('leftLangBadge');
+        const leftExtractDisplay = document.getElementById('leftExtractDisplay');
+
+        // right panel dynamic fields
+        const detectedLangDisplay = document.getElementById('detectedLangDisplay');
+        const scriptVal = document.getElementById('scriptVal');
+        const confVal = document.getElementById('confVal');
+        const complexVal = document.getElementById('complexVal');
+        const wordCountVal = document.getElementById('wordCountVal');
+        const rightExtractedText = document.getElementById('rightExtractedText');
+        const practiceList = document.getElementById('practiceList');
+
+        // ----- helper: reset to empty (no dummy) -----
+        function resetToEmpty() {
+            // hide analysis & loading, show empty
+            emptyState.style.display = 'flex';
+            loadingState.style.display = 'none';
+            analysisContent.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+            // reset left extracted area to empty placeholder
+            leftExtractEmpty.style.display = 'inline';
+            leftExtractTextSpan.style.display = 'none';
+            leftExtractTextSpan.innerText = '';
+            leftLangBadge.innerText = 'language';
+        }
+
+        // clear any preview
+        function resetUpload() {
+            fileInput.value = '';
+            previewContainer.style.display = 'none';
+            resetToEmpty();
+        }
+
+        // show error (no dummy)
+        function showError(msg) {
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            emptyState.style.display = 'none';
+            loadingState.style.display = 'none';
+            analysisContent.style.display = 'none';
+        }
+
+        // ----- file change handler (connects to your future backend) -----
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // basic size check
+            if (file.size > 10 * 1024 * 1024) {
+                showError('Image exceeds 10MB');
+                resetUpload();
+                return;
+            }
+
+            // show preview
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                imagePreview.src = ev.target.result;
+                previewContainer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            // set UI: hide empty, show loading, analysis hidden
+            emptyState.style.display = 'none';
+            loadingState.style.display = 'flex';
+            analysisContent.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+            // --- this is where you will call your backend.
+            // --- currently it only resets after 2sec to empty (to prove no dummy)
+            // --- REMOVE the setTimeout and connect to your real model.
+            setTimeout(() => {
+                // for demo: just return to empty state (no dummy pre-filled)
+                // In your real implementation, you will populate:
+                //   detectedLangDisplay, scriptVal, confVal, complexVal, wordCountVal,
+                //   rightExtractedText, practiceList, leftExtractTextSpan, leftLangBadge
+                // and hide empty/loading, show analysisContent.
+
+                // This line currently resets to empty (no dummy)
+                // Replace with your actual data update logic.
+                resetToEmpty();
+                // Also reset preview? we keep preview but extracted goes empty.
+                leftExtractEmpty.style.display = 'inline';
+                leftExtractTextSpan.style.display = 'none';
+                leftLangBadge.innerText = 'language';
+                // right panel remains empty (analysis hidden, empty visible)
+            }, 2000); // simulate backend delay
+        });
+
+        // initial reset (ensure no leftover dummy)
+        resetToEmpty();
+
+        // Make resetUpload globally accessible (for change button)
+        window.resetUpload = resetUpload;
+    })();
+</script>
+
+<!-- 
+    INTERFACE IS CLEAN: 
+    - No dummy text in HTML (all placeholders are generic "—", "language", "No text extracted").
+    - No hidden example practices, no sample languages.
+    - Left panel extracted text area shows empty by default.
+    - Right panel shows empty state (no analysis) until you connect backend.
+    - Resize, preview works. Styling minimal & airy.
+    - You will populate fields from your backend inside the 'change' event.
+-->
+<h1>Text Extraction</h1>
+<p id="status">Waiting for Connection</p>
+<form onsubmit="uploadImage(event)">
+    <input type="file" id="imageInput" accept="image/*" required>
+    <button type="submit">Upload and Extract</button>
+</form>
+<pre id="result"></pre>
+</body>
+</html>
